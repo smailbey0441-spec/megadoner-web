@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEGA DÖNER — Web Kasa & Yönetim</title>
+  <style>
+    :root {
+      --red: #8B0000;
+      --green: #15803D;
+      --danger: #DC2626;
+      --bg: #F3F4F6;
+      --card: #FFFFFF;
+      --line: #E5E7EB;
+      --text: #111827;
+      --muted: #4B5563;
+      --soft: #F9FAFB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .brand { text-align: center; font-size: 28px; font-weight: 800; color: var(--red); margin: 0 0 6px; }
+    .subtitle { text-align: center; color: var(--muted); margin: 0 0 20px; font-size: 14px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #D1D5DB;
+      border-radius: 8px;
+      background: var(--soft);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--red); border-color: var(--red); background: #fff; }
+    textarea { resize: vertical; min-height: 68px; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: var(--red);
+      font-family: inherit;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-green { background: var(--green); }
+    .btn-dark { background: #374151; }
+    .btn-gray { background: #6B7280; }
+    .btn-danger { background: var(--danger); }
+    .btn-full { width: 100%; margin-top: 12px; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 6px; }
+    .topbar {
+      background: var(--red);
+      color: #fff;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .topbar-title { font-size: 18px; font-weight: 800; }
+    .topbar-sub { font-size: 12px; opacity: 0.9; }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 14px; }
+    .pos-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+    .manage-grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; align-items: start; }
+    @media (max-width: 800px) {
+      .pos-grid, .manage-grid { grid-template-columns: 1fr; }
+    }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .panel-title { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+    .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    @media (max-width: 800px) {
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .product-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .product-card:hover { border-color: var(--red); }
+    .p-name { font-weight: 700; font-size: 14px; margin-bottom: 6px; color: var(--text); }
+    .p-price { font-weight: 800; font-size: 16px; color: var(--red); }
+    .cart-list { max-height: 220px; overflow-y: auto; margin-bottom: 10px; }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .cart-meta { font-size: 12px; color: var(--muted); }
+    .total { text-align: right; font-size: 22px; font-weight: 800; color: var(--red); padding: 8px 0; border-top: 1px solid var(--line); }
+    .status { padding: 9px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+    .status.ok { background: #DCFCE7; color: #166534; }
+    .status.err { background: #FEE2E2; color: #991B1B; }
+    .prod-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      background: #fff;
+    }
+    .prod-row:hover { border-color: var(--red); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .musteri-box { margin-top: 10px; padding: 10px 12px; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; }
+    .empty { color: var(--muted); font-size: 13px; padding: 12px 0; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <div id="viewLogin" class="login-wrap">
+    <div class="login-card">
+      <h1 class="brand">MEGA DÖNER</h1>
+      <p class="subtitle">Web Kasa &amp; Yönetim (Kurulumsuz)</p>
+      <div id="loginStatus" class="status hidden"></div>
+
+      <label for="loginUser">Kullanıcı Adı</label>
+      <input id="loginUser" type="text" autocomplete="username" placeholder="Kullanıcı adınız" />
+
+      <label for="loginPass">Şifre</label>
+      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Şifreniz" />
+
+      <button id="btnLogin" class="btn-full" onclick="girisYap()">GİRİŞ YAP</button>
+      <p class="subtitle" style="margin:14px 0 0; font-size:12px;">
+        Android ve Masaüstü uygulamasıyla aynı Supabase veritabanına bağlıdır.
+      </p>
+    </div>
+  </div>
+
+  <div id="viewApp" class="hidden">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">MEGA DÖNER</div>
+        <div id="topbarUser" class="topbar-sub"></div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btnNavKasa" class="btn-dark btn-sm hidden" onclick="ekranGoster('kasa')">Kasaya Dön</button>
+        <button id="btnNavUrun" class="btn-dark btn-sm" onclick="ekranGoster('urun')">Ürünler</button>
+        <button class="btn-dark btn-sm" onclick="verileriYenile()">Yenile</button>
+        <button class="btn-gray btn-sm" onclick="cikisYap()">Çıkış</button>
+      </div>
+    </div>
+
+    <div class="container">
+      <div id="appStatus" class="status hidden"></div>
+
+      <div id="viewKasa" class="pos-grid">
+        <div class="panel">
+          <div class="panel-title">Kategori ve Ürünler</div>
+          <select id="kasaKategori" onchange="kasaUrunleriniCiz()"></select>
+          <div id="kasaUrunler" class="product-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Sepet</div>
+          <div id="cartList" class="cart-list"></div>
+          <div id="cartTotal" class="total">Toplam: 0,00 ₺</div>
+
+          <label for="siparisTuru">Sipariş Türü</label>
+          <select id="siparisTuru" onchange="siparisTuruDegisti()">
+            <option value="Kasa / Gel-Al">Kasa / Gel-Al</option>
+            <option value="Paket Servis">Paket Servis</option>
+          </select>
+
+          <div id="musteriBox" class="musteri-box hidden">
+            <div style="font-size:12px; font-weight:700; color:#8B0000; margin-bottom:4px;">Müşteri Bilgileri (Paket Servis)</div>
+            <label for="musteriAd">Müşteri Adı Soyadı</label>
+            <input id="musteriAd" type="text" placeholder="Ad Soyad" />
+            <label for="musteriTel">Telefon Numarası</label>
+            <input id="musteriTel" type="tel" placeholder="05xx xxx xx xx" />
+            <label for="musteriAdres">Teslimat Adresi</label>
+            <textarea id="musteriAdres" placeholder="Açık adres"></textarea>
+          </div>
+
+          <label for="siparisNotu">Sipariş Notu</label>
+          <input id="siparisNotu" type="text" placeholder="Örn: Soğansız olsun, ekstra sos..." />
+
+          <label for="odemeTuru">Ödeme Türü</label>
+          <select id="odemeTuru">
+            <option value="Nakit">Nakit</option>
+            <option value="Kart">Kart</option>
+            <option value="Online">Online</option>
+          </select>
+
+          <button id="btnSiparisKaydet" class="btn-green btn-full" onclick="siparisKaydet()">SİPARİŞİ KAYDET</button>
+        </div>
+      </div>
+
+      <div id="viewUrun" class="manage-grid hidden">
+        <div class="panel">
+          <div id="urunFormTitle" class="panel-title">Yeni Ürün Ekle</div>
+
+          <label for="urunKategori">Kategori</label>
+          <select id="urunKategori"></select>
+
+          <label for="urunAdi">Ürün Adı</label>
+          <input id="urunAdi" type="text" placeholder="Örn: Et Döner Dürüm" />
+
+          <label for="urunFiyat">Fiyat (₺)</label>
+          <input id="urunFiyat" type="number" step="0.01" min="0" placeholder="Örn: 220" />
+
+          <button id="btnUrunKaydet" class="btn-green btn-full" onclick="urunKaydet()">ÜRÜN EKLE</button>
+
+          <div class="btn-row">
+            <button id="btnUrunSil" class="btn-danger hidden" onclick="urunSil()">ÜRÜNÜ SİL</button>
+            <button class="btn-gray" onclick="urunFormTemizle()">TEMİZLE</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Mevcut Ürünler (Düzenlemek için tıkla)</div>
+          <div id="urunListe"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://yaaigqhaaatkcppibgqt.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_XploxUyPJbHzBseqm46Kdw_XoXlAIhS";
+    const PBKDF2_ITER = 150000;
+
+    let aktifPersonel = null;
+    let kategoriler = [];
+    let urunler = [];
+    let sepet = [];
+    let seciliUrunId = null;
+
+    function apiHeaders(extra = {}) {
+      return Object.assign({
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json"
+      }, extra);
+    }
+
+    async function sbFetch(path, options = {}) {
+      const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, options);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || ("HTTP " + res.status));
+      }
+      if (res.status === 204) return null;
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function durumGoster(elId, mesaj, ok = true) {
+      const el = document.getElementById(elId);
+      el.textContent = mesaj;
+      el.className = "status " + (ok ? "ok" : "err");
+      el.classList.remove("hidden");
+      if (ok && elId === "appStatus") setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function tl(val) {
+      return Number(val || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ₺";
+    }
+
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function bytesToBase64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    async function hashHesapla(sifre, saltB64) {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey("raw", enc.encode(sifre), "PBKDF2", false, ["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({
+        name: "PBKDF2",
+        salt: base64ToBytes(saltB64),
+        iterations: PBKDF2_ITER,
+        hash: "SHA-256"
+      }, key, 256);
+      return bytesToBase64(new Uint8Array(bits));
+    }
+
+    async function girisYap() {
+      const kullanici = document.getElementById("loginUser").value.trim();
+      const sifre = document.getElementById("loginPass").value;
+      const btn = document.getElementById("btnLogin");
+      if (!kullanici || !sifre) {
+        durumGoster("loginStatus", "Kullanıcı adı ve şifre boş bırakılamaz.", false);
+        return;
+      }
+      try {
+        btn.disabled = true;
+        const rows = await sbFetch("Personeller?KullaniciAdi=eq." + encodeURIComponent(kullanici) + "&Aktif=eq.true&select=*", { headers: apiHeaders() });
+        if (!rows || rows.length === 0) {
+          durumGoster("loginStatus", "Kullanıcı adı veya şifre hatalı.", false);
+          return;
+        }
+        const p = rows[0];
+        const girilenHash = await hashHesapla(sifre, p.SifreSalt);
+        if (girilenHash !== p.SifreHash) {
+          durumGoster("loginStatus", "Kullanıcı adı veya şifre hatalı.", false);
+          return;
+        }
+        aktifPersonel = p;
+        document.getElementById("topbarUser").textContent = p.AdSoyad + " (" + p.Rol + ")";
+        document.getElementById("viewLogin").classList.add("hidden");
+        document.getElementById("viewApp").classList.remove("hidden");
+        await verileriYenile();
+      } catch (ex) {
+        durumGoster("loginStatus", "Bağlantı hatası: " + ex.message, false);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function cikisYap() {
+      aktifPersonel = null;
+      sepet = [];
+      document.getElementById("loginPass").value = "";
+      document.getElementById("viewApp").classList.add("hidden");
+      document.getElementById("viewLogin").classList.remove("hidden");
+      document.getElementById("loginStatus").classList.add("hidden");
+    }
+
+    function ekranGoster(ekran) {
+      const kasa = ekran === "kasa";
+      document.getElementById("viewKasa").classList.toggle("hidden", !kasa);
+      document.getElementById("viewUrun").classList.toggle("hidden", kasa);
+      document.getElementById("btnNavKasa").classList.toggle("hidden", kasa);
+      document.getElementById("btnNavUrun").classList.toggle("hidden", !kasa);
+      if (kasa) kasaUrunleriniCiz();
+      else urunListesiniCiz();
+    }
+
+    async function verileriYenile() {
+      try {
+        kategoriler = await sbFetch("Kategoriler?Aktif=eq.true&select=*&order=Id.asc", { headers: apiHeaders() }) || [];
+        urunler = await sbFetch("Urunler?Aktif=eq.true&select=*&order=UrunAdi.asc", { headers: apiHeaders() }) || [];
+        const kasaKat = document.getElementById("kasaKategori");
+        const urunKat = document.getElementById("urunKategori");
+        const secili = kasaKat.value;
+        kasaKat.innerHTML = "";
+        urunKat.innerHTML = "";
+        kategoriler.forEach(k => {
+          const o1 = document.createElement("option");
+          o1.value = k.Id; o1.textContent = k.KategoriAdi;
+          kasaKat.appendChild(o1);
+          const o2 = document.createElement("option");
+          o2.value = k.Id; o2.textContent = k.KategoriAdi;
+          urunKat.appendChild(o2);
+        });
+        if (secili && kategoriler.some(k => String(k.Id) === secili)) kasaKat.value = secili;
+        kasaUrunleriniCiz();
+        urunListesiniCiz();
+        sepetiCiz();
+      } catch (ex) {
+        durumGoster("appStatus", "Veri alınamadı: " + ex.message, false);
+      }
+    }
+
+    function kasaUrunleriniCiz() {
+      const katId = Number(document.getElementById("kasaKategori").value);
+      const alan = document.getElementById("kasaUrunler");
+      const filtreli = urunler.filter(u => u.KategoriId === katId);
+      if (filtreli.length === 0) {
+        alan.innerHTML = '<div class="empty" style="grid-column:1/-1;">Bu kategoride henüz ürün yok. Üstteki "Ürünler" butonundan ekleyebilirsiniz.</div>';
+        return;
+      }
+      alan.innerHTML = filtreli.map(u => `
+        <div class="product-card" onclick="sepeteEkle(${u.Id})">
+          <div class="p-name">${escapeHtml(u.UrunAdi)}</div>
+          <div class="p-price">${tl(u.Fiyat)}</div>
+        </div>
+      `).join("");
+    }
+
+    function sepeteEkle(urunId) {
+      const urun = urunler.find(u => u.Id === urunId);
+      if (!urun) return;
+      const mevcut = sepet.find(s => s.UrunId === urun.Id);
+      if (mevcut) mevcut.Miktar += 1;
+      else sepet.push({ UrunId: urun.Id, UrunAdi: urun.UrunAdi, BirimFiyat: Number(urun.Fiyat), Miktar: 1 });
+      sepetiCiz();
+    }
+
+    function sepettenSil(urunId) {
+      sepet = sepet.filter(s => s.UrunId !== urunId);
+      sepetiCiz();
+    }
+
+    function sepetiCiz() {
+      const alan = document.getElementById("cartList");
+      if (sepet.length === 0) {
+        alan.innerHTML = '<div class="empty">Sepet boş</div>';
+        document.getElementById("cartTotal").textContent = "Toplam: 0,00 ₺";
+        return;
+      }
+      let toplam = 0;
+      alan.innerHTML = sepet.map(s => {
+        const tutar = s.BirimFiyat * s.Miktar;
+        toplam += tutar;
+        return `
+          <div class="cart-item">
+            <div>
+              <div style="font-weight:700;">${escapeHtml(s.UrunAdi)}</div>
+              <div class="cart-meta">${s.Miktar} x ${tl(s.BirimFiyat)} = ${tl(tutar)}</div>
+            </div>
+            <button class="btn-danger btn-sm" onclick="sepettenSil(${s.UrunId})">Sil</button>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("cartTotal").textContent = "Toplam: " + tl(toplam);
+    }
+
+    function siparisTuruDegisti() {
+      const paket = document.getElementById("siparisTuru").value === "Paket Servis";
+      document.getElementById("musteriBox").classList.toggle("hidden", !paket);
+    }
+
+    async function siparisKaydet() {
+      if (sepet.length === 0) {
+        durumGoster("appStatus", "Sepet boş. Önce ürün ekleyin.", false);
+        return;
+      }
+      const tur = document.getElementById("siparisTuru").value;
+      const odeme = document.getElementById("odemeTuru").value;
+      const not = document.getElementById("siparisNotu").value.trim();
+      const paket = tur === "Paket Servis";
+      const musteriAd = document.getElementById("musteriAd").value.trim();
+      const musteriTel = document.getElementById("musteriTel").value.trim();
+      const musteriAdres = document.getElementById("musteriAdres").value.trim();
+
+      if (paket && (!musteriAd || !musteriTel || !musteriAdres)) {
+        durumGoster("appStatus", "Paket servis için müşteri adı, telefon ve adres zorunludur.", false);
+        return;
+      }
+
+      const btn = document.getElementById("btnSiparisKaydet");
+      const toplam = sepet.reduce((a, b) => a + b.BirimFiyat * b.Miktar, 0);
+      try {
+        btn.disabled = true;
+        const [satis] = await sbFetch("Satislar", {
+          method: "POST",
+          headers: apiHeaders({ "Prefer": "return=representation" }),
+          body: JSON.stringify({
+            PersonelId: aktifPersonel.Id,
+            SatisTuru: tur,
+            Toplam: toplam,
+            Durum: paket ? "Hazırlanıyor" : "Tamamlandı",
+            SiparisNotu: not || null
+          })
+        });
+        await sbFetch("SatisDetaylari", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify(sepet.map(s => ({
+            SatisId: satis.Id,
+            UrunId: s.UrunId,
+            Miktar: s.Miktar,
+            BirimFiyat: s.BirimFiyat,
+            Tutar: s.BirimFiyat * s.Miktar
+          })))
+        });
+        await sbFetch("Odemeler", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ SatisId: satis.Id, OdemeTuru: odeme, Tutar: toplam })
+        });
+        if (paket) {
+          const [musteri] = await sbFetch("Musteriler", {
+            method: "POST",
+            headers: apiHeaders({ "Prefer": "return=representation" }),
+            body: JSON.stringify({ AdSoyad: musteriAd, Telefon: musteriTel, Adres: musteriAdres })
+          });
+          await sbFetch("PaketSiparisleri", {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify({ SatisId: satis.Id, MusteriId: musteri.Id, Durum: "Hazırlanıyor", ServisUcreti: 0 })
+          });
+        }
+        sepet = [];
+        sepetiCiz();
+        document.getElementById("musteriAd").value = "";
+        document.getElementById("musteriTel").value = "";
+        document.getElementById("musteriAdres").value = "";
+        document.getElementById("siparisNotu").value = "";
+        durumGoster("appStatus", "Sipariş #" + satis.Id + " buluta kaydedildi!", true);
+      } catch (ex) {
+        durumGoster("appStatus", "Sipariş kaydedilemedi: " + ex.message, false);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function urunListesiniCiz() {
+      const alan = document.getElementById("urunListe");
+      if (urunler.length === 0) {
+        alan.innerHTML = '<div class="empty">Henüz ürün eklenmemiş.</div>';
+        return;
+      }
+      const katMap = {};
+      kategoriler.forEach(k => katMap[k.Id] = k.KategoriAdi);
+      alan.innerHTML = urunler.map(u => `
+        <div class="prod-row" onclick="urunSec(${u.Id})">
+          <div>
+            <div style="font-weight:700;">${escapeHtml(u.UrunAdi)}</div>
+            <div style="font-size:12px; color:#4B5563;">${escapeHtml(katMap[u.KategoriId] || "Genel")}</div>
+          </div>
+          <div style="font-weight:800; color:#8B0000; font-size:15px;">${tl(u.Fiyat)}</div>
+        </div>
+      `).join("");
+    }
+
+    function urunSec(id) {
+      const u = urunler.find(x => x.Id === id);
+      if (!u) return;
+      seciliUrunId = u.Id;
+      document.getElementById("urunFormTitle").textContent = "Ürünü Düzenle";
+      document.getElementById("btnUrunKaydet").textContent = "GÜNCELLE";
+      document.getElementById("btnUrunSil").classList.remove("hidden");
+      document.getElementById("urunKategori").value = String(u.KategoriId);
+      document.getElementById("urunAdi").value = u.UrunAdi;
+      document.getElementById("urunFiyat").value = u.Fiyat;
+    }
+
+    function urunFormTemizle() {
+      seciliUrunId = null;
+      document.getElementById("urunFormTitle").textContent = "Yeni Ürün Ekle";
+      document.getElementById("btnUrunKaydet").textContent = "ÜRÜN EKLE";
+      document.getElementById("btnUrunSil").classList.add("hidden");
+      document.getElementById("urunAdi").value = "";
+      document.getElementById("urunFiyat").value = "";
+    }
+
+    async function urunKaydet() {
+      const katId = Number(document.getElementById("urunKategori").value);
+      const ad = document.getElementById("urunAdi").value.trim();
+      const fiyat = parseFloat(String(document.getElementById("urunFiyat").value).replace(",", "."));
+      if (!ad || isNaN(fiyat) || fiyat < 0) {
+        durumGoster("appStatus", "Geçerli ürün adı ve fiyat girin.", false);
+        return;
+      }
+      try {
+        if (seciliUrunId === null) {
+          await sbFetch("Urunler", {
+            method: "POST",
+            headers: apiHeaders(),
+            body: JSON.stringify({ KategoriId: katId, UrunAdi: ad, Fiyat: fiyat, Aktif: true })
+          });
+          durumGoster("appStatus", "Ürün eklendi!", true);
+        } else {
+          await sbFetch("Urunler?Id=eq." + seciliUrunId, {
+            method: "PATCH",
+            headers: apiHeaders(),
+            body: JSON.stringify({ KategoriId: katId, UrunAdi: ad, Fiyat: fiyat })
+          });
+          durumGoster("appStatus", "Ürün güncellendi!", true);
+        }
+        urunFormTemizle();
+        await verileriYenile();
+      } catch (ex) {
+        durumGoster("appStatus", "Hata: " + ex.message, false);
+      }
+    }
+
+    async function urunSil() {
+      if (seciliUrunId === null) return;
+      if (!confirm("Bu ürünü pasife almak (silmek) istiyor musunuz?")) return;
+      try {
+        await sbFetch("Urunler?Id=eq." + seciliUrunId, {
+          method: "PATCH",
+          headers: apiHeaders(),
+          body: JSON.stringify({ Aktif: false })
+        });
+        urunFormTemizle();
+        await verileriYenile();
+        durumGoster("appStatus", "Ürün silindi.", true);
+      } catch (ex) {
+        durumGoster("appStatus", "Hata: " + ex.message, false);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    document.getElementById("loginPass").addEventListener("keydown", e => {
+      if (e.key === "Enter") girisYap();
+    });
+  </script>
+</body>
+</html>
